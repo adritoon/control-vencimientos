@@ -14,7 +14,9 @@ import {
   History,
   Home,
   Layers,
+  LayoutGrid,
   Lock,
+  Map as MapIcon,
   MessageCircle,
   Plus,
   RefreshCw,
@@ -32,6 +34,7 @@ import {
 } from '@/lib/massRules';
 import { ExpiryBatch, RuleId, ShelfLevel, StoreData, StoreZone, TrackItem } from '@/lib/types';
 import { DateTouchModal } from './DateTouchModal';
+import { StoreCroquis } from './StoreCroquis';
 
 type MainTab = 'hoy' | 'zonas' | 'reglas';
 type HoyFilter = 'urgent' | 'upcoming' | 'all';
@@ -59,6 +62,7 @@ export function VencimientosApp() {
 
   const [activeTab, setActiveTab] = useState<MainTab>('hoy');
   const [hoyFilter, setHoyFilter] = useState<HoyFilter>('urgent');
+  const [zonasView, setZonasView] = useState<'croquis' | 'lista'>('croquis');
   const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
 
   const [toast, setToast] = useState<{ text: string; type: 'ok' | 'err' } | null>(null);
@@ -605,72 +609,113 @@ export function VencimientosApp() {
            ============================================================ */}
         {activeTab === 'zonas' && !selectedZone && storeData && (
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-lg font-black text-white">Zonas de tu Tienda</h2>
-                <p className="text-xs text-zinc-400">Elige una vitrina o góndola para revisar niveles y fechas</p>
+                <h2 className="text-lg font-black text-white">
+                  {zonasView === 'croquis' ? 'Croquis de tu Tienda' : 'Zonas de tu Tienda'}
+                </h2>
+                <p className="text-xs text-zinc-400">
+                  Elige una vitrina o góndola para revisar niveles y fechas
+                </p>
               </div>
               <button
                 onClick={() =>
                   setZoneModal({ name: '', emoji: '📦', locationNote: '', defaultRuleId: 'before_fv_5' })
                 }
-                className="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold text-white flex items-center gap-1"
+                className="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold text-white flex items-center gap-1 shrink-0"
               >
                 <Plus size={14} /> Zona
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              {storeData.zones
-                .slice()
-                .sort((a, b) => a.order - b.order)
-                .map((zone) => {
-                  const st = computed.zoneStats[zone.id] || { red: 0, yellow: 0, total: 0 };
-                  const levelCount = storeData.levels.filter((l) => l.zoneId === zone.id).length;
-
-                  return (
-                    <button
-                      key={zone.id}
-                      onClick={() => setSelectedZoneId(zone.id)}
-                      className={`p-3.5 rounded-2xl border text-left transition-all active:scale-[0.98] flex flex-col justify-between min-h-[112px] ${
-                        st.red > 0
-                          ? 'bg-red-950/30 border-red-500/60'
-                          : st.yellow > 0
-                          ? 'bg-amber-950/20 border-amber-500/50'
-                          : 'bg-zinc-900 border-zinc-800 hover:border-zinc-700'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2 w-full">
-                        <span className="text-2xl leading-none">{zone.emoji}</span>
-                        <div className="flex gap-1">
-                          {st.red > 0 && (
-                            <span className="px-2 py-0.5 rounded-full bg-red-500 text-white text-[11px] font-black">
-                              {st.red} 🔴
-                            </span>
-                          )}
-                          {st.yellow > 0 && (
-                            <span className="px-2 py-0.5 rounded-full bg-amber-500 text-black text-[11px] font-black">
-                              {st.yellow} 🟡
-                            </span>
-                          )}
-                          {st.red === 0 && st.yellow === 0 && st.total > 0 && (
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">
-                              {st.total} OK
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="mt-2">
-                        <h3 className="text-sm font-black text-white leading-snug">{zone.name}</h3>
-                        <p className="text-[11px] text-zinc-400 mt-0.5 line-clamp-1">
-                          {levelCount} {levelCount === 1 ? 'nivel' : 'niveles'} · {zone.locationNote || MASS_RULES[zone.defaultRuleId].shortLabel}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })}
+            {/* Selector Croquis / Lista */}
+            <div className="grid grid-cols-2 gap-1.5 bg-zinc-900 p-1 rounded-xl border border-zinc-800">
+              <button
+                type="button"
+                onClick={() => setZonasView('croquis')}
+                className={`py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                  zonasView === 'croquis'
+                    ? 'bg-lime-400 text-zinc-950 shadow'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                <MapIcon size={14} />
+                Croquis
+              </button>
+              <button
+                type="button"
+                onClick={() => setZonasView('lista')}
+                className={`py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                  zonasView === 'lista'
+                    ? 'bg-lime-400 text-zinc-950 shadow'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                <LayoutGrid size={14} />
+                Lista ({storeData.zones.length})
+              </button>
             </div>
+
+            {zonasView === 'croquis' ? (
+              <StoreCroquis
+                zones={storeData.zones}
+                levels={storeData.levels}
+                zoneStats={computed.zoneStats}
+                onSelectZone={(zoneId) => setSelectedZoneId(zoneId)}
+              />
+            ) : (
+              <div className="grid grid-cols-2 gap-2.5">
+                {storeData.zones
+                  .slice()
+                  .sort((a, b) => a.order - b.order)
+                  .map((zone) => {
+                    const st = computed.zoneStats[zone.id] || { red: 0, yellow: 0, total: 0 };
+                    const levelCount = storeData.levels.filter((l) => l.zoneId === zone.id).length;
+
+                    return (
+                      <button
+                        key={zone.id}
+                        onClick={() => setSelectedZoneId(zone.id)}
+                        className={`p-3.5 rounded-2xl border text-left transition-all active:scale-[0.98] flex flex-col justify-between min-h-[112px] ${
+                          st.red > 0
+                            ? 'bg-red-950/30 border-red-500/60'
+                            : st.yellow > 0
+                            ? 'bg-amber-950/20 border-amber-500/50'
+                            : 'bg-zinc-900 border-zinc-800 hover:border-zinc-700'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2 w-full">
+                          <span className="text-2xl leading-none">{zone.emoji}</span>
+                          <div className="flex gap-1">
+                            {st.red > 0 && (
+                              <span className="px-2 py-0.5 rounded-full bg-red-500 text-white text-[11px] font-black">
+                                {st.red} 🔴
+                              </span>
+                            )}
+                            {st.yellow > 0 && (
+                              <span className="px-2 py-0.5 rounded-full bg-amber-500 text-black text-[11px] font-black">
+                                {st.yellow} 🟡
+                              </span>
+                            )}
+                            {st.red === 0 && st.yellow === 0 && st.total > 0 && (
+                              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">
+                                {st.total} OK
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="mt-2">
+                          <h3 className="text-sm font-black text-white leading-snug">{zone.name}</h3>
+                          <p className="text-[11px] text-zinc-400 mt-0.5 line-clamp-1">
+                            {levelCount} {levelCount === 1 ? 'nivel' : 'niveles'} · {zone.locationNote || MASS_RULES[zone.defaultRuleId].shortLabel}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+              </div>
+            )}
           </div>
         )}
 
@@ -1072,8 +1117,8 @@ export function VencimientosApp() {
               activeTab === 'zonas' ? 'text-lime-400 font-black' : 'text-zinc-400 font-medium'
             }`}
           >
-            <Layers size={21} />
-            <span className="text-[11px]">Zonas / Niveles</span>
+            <MapIcon size={21} />
+            <span className="text-[11px]">Croquis / Zonas</span>
           </button>
 
           <button
